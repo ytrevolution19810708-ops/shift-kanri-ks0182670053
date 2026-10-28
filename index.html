@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>シフト変更管理</title>
+<meta name="theme-color" content="#17695a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--tx:#17211e;--mut:#66706c;--ln:#dde3e0;--ac:#17695a;--acx:#fff;--red:#b83227;--amb:#9a6a10;--blu:#2a5fa8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101514;--card:#1a211f;--tx:#e8eeec;--mut:#98a39f;--ln:#2d3733;--ac:#52c4a8;--acx:#07261e;--red:#ff8272;--amb:#eebb5c;--blu:#86b6f2;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101514;--card:#1a211f;--tx:#e8eeec;--mut:#98a39f;--ln:#2d3733;--ac:#52c4a8;--acx:#07261e;--red:#ff8272;--amb:#eebb5c;--blu:#86b6f2;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Noto Sans JP","Hiragino Sans",system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:12px 14px 80px}
+h1{font-size:18px;margin:6px 0 10px}
+.sum{display:flex;gap:8px;margin-bottom:10px}
+.sum div{flex:1;background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:8px 10px}
+.sum b{display:block;font-size:22px;line-height:1.2}
+.sum span{font-size:12px;color:var(--mut)}
+.bad b{color:var(--red)}.warn b{color:var(--amb)}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600}
+.tabs button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+input,select,textarea{width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:9px 10px}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.btn{padding:11px 14px;border-radius:10px;border:1px solid var(--ac);background:var(--ac);color:var(--acx);font:inherit;font-weight:700}
+.btn.sub{background:transparent;color:var(--ac)}
+.btn.full{width:100%;margin-top:12px}
+.chips{display:flex;gap:6px;margin:8px 0}
+.chips button{padding:6px 12px;border-radius:99px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font:inherit;font-size:13px}
+.chips button.on{border-color:var(--ac);color:var(--ac);font-weight:700}
+.card{background:var(--card);border:1px solid var(--ln);border-left:5px solid var(--ln);border-radius:10px;padding:10px 12px;margin-bottom:9px}
+.card.u0{border-left-color:var(--red)}.card.u1{border-left-color:var(--amb)}.card.dn{opacity:.6}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.nm{font-weight:700}
+.dl{font-size:12px;font-weight:700}
+.meta{color:var(--mut);font-size:13px;margin:2px 0}
+.rs{font-size:13px;margin:4px 0;white-space:pre-wrap;word-break:break-word}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--ln);margin-right:4px}
+.st{display:flex;gap:4px;margin-top:8px}
+.st button{flex:1;padding:7px 0;border:1px solid var(--ln);background:transparent;color:var(--mut);border-radius:8px;font:inherit;font-size:13px}
+.st button.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:700}
+.act{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--ln)}
+.act a{flex:1;text-align:center;padding:11px 4px;border:1px solid var(--ln);border-radius:8px;font-size:13px;color:var(--blu);text-decoration:none;cursor:pointer}
+.act a[data-a="del"],.act a[data-a="rm"]{flex:0 0 auto;margin-left:18px;padding:11px 14px;color:var(--red)}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.note{font-size:12px;color:var(--mut);margin-top:6px}
+details{margin-top:18px}summary{color:var(--mut);font-size:13px}
+.calh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.calh b{font-size:16px}
+.calh button{padding:8px 14px;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:8px;font:inherit}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wd{text-align:center;font-size:12px;color:var(--mut)}
+.cd{min-height:50px;border:1px solid var(--ln);background:var(--card);border-radius:8px;padding:3px 4px;font-size:13px}
+.cd.td{border-color:var(--ac);font-weight:700}
+.cd.sel{background:var(--ac);color:var(--acx)}
+.cd i{display:block;margin:3px auto 0;width:22px;text-align:center;font-style:normal;font-size:11px;border-radius:99px;background:var(--red);color:var(--acx)}
+.cd i.dn{background:var(--mut)}
+.cr{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:8px 12px;margin-top:8px}
+.bk{background:var(--card);border:1px solid var(--amb);color:var(--amb);border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:13px;font-weight:700}
+.bk a{color:var(--blu);text-decoration:underline;margin-left:6px}
+input:disabled{opacity:.4}
+.tabs button{padding:10px 2px;font-size:14px}
+.dd{font-size:17px;font-weight:800;margin-right:8px}
+.su{color:var(--red)}.sa{color:var(--blu)}
+.dtl{margin-top:6px;font-size:14px}.dtl .dd{font-size:20px}
+.dls{font-weight:700;color:var(--ac)}.dls.u0{color:var(--red)}
+.wd:nth-child(1){color:var(--red)}.wd:nth-child(7){color:var(--blu)}
+.cr.dn{opacity:.6}
+.nsg{border:1px solid var(--ln);background:var(--card);border-radius:8px;margin-top:4px;max-height:220px;overflow-y:auto}
+.nsg button{display:block;width:100%;text-align:left;padding:12px;border:0;border-bottom:1px solid var(--ln);background:var(--card);color:var(--tx);font:inherit}
+.chips{flex-wrap:wrap}
+.snack{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:536px;margin:0 auto;background:var(--tx);color:var(--bg);border-radius:10px;padding:11px 14px;display:flex;justify-content:space-between;gap:10px;font-size:14px;z-index:20}
+.snack a{color:var(--bg);font-weight:800;text-decoration:underline}
+.hid{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>シフト変更管理</h1>
+<div class="sum" id="sum"></div>
+<div class="tabs"><button id="t1" class="on">一覧</button><button id="t3">カレンダー</button><button id="t2">追加</button><button id="t4">スタッフ</button></div>
+
+<section id="v1">
+  <div id="bk" class="hid"></div>
+  <input id="q" type="search" placeholder="名前・理由で検索">
+  <div class="chips" id="chips"></div>
+  <div id="list"></div>
+  <details>
+    <summary>バックアップ・復元・書き出し</summary>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="bShare">共有で送る</button>
+      <button class="btn sub" id="bFile">ファイルに保存</button>
+    </div>
+    <label>ファイルから復元(今のデータは置き換わります)</label>
+    <input type="file" id="bRest" accept=".json,application/json">
+    <div class="note">「共有で送る」から Googleドライブ・メール・LINEなど自分宛てに送っておくと、スマホを替えても復元できます。</div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn sub" id="bCsv">CSV表示</button>
+      <button class="btn sub" id="bJson">バックアップ表示</button>
+      <button class="btn sub" id="bLoad">読み込み</button>
+    </div>
+    <textarea id="io" placeholder="ここに表示されます。読み込みはここにバックアップを貼り付けてから押します。"></textarea>
+  </details>
+</section>
+
+<section id="v4" class="hid">
+  <textarea id="stn" style="min-height:64px" placeholder="名前を入力(複数は改行で区切る)。Excelの名前の列をコピーして、そのまま貼り付けられます"></textarea>
+  <button class="btn full" id="stAdd" style="margin-top:8px">名前を追加</button>
+  <label>Excel(.xlsx / .xlsm)・CSVファイルから読み込み</label>
+  <label>読み込むシート番号(.xlsx / .xlsm のとき)</label>
+  <input type="number" id="stsh" value="2" min="1" style="width:90px;margin-bottom:8px">
+  <input type="file" id="stf" accept=".xlsx,.xlsm,.csv,.txt,.tsv">
+  <div class="note">1列目、または「氏名」「名前」「スタッフ名」の見出しがある列を読み込みます。</div>
+  <div class="note">名前をタップすると、その人の依頼を一覧で表示します。表記ゆれは「名前変更・統合」で正しい名前に直すと、過去の依頼もまとめて直ります。</div>
+  <button class="btn sub full" id="stLink">スタッフ名のリンクを作って送る</button>
+  <div class="note">別の端末で、このリンクを開くと、名前だけが追加されます。依頼の内容は含まれません。</div>
+  <div style="display:flex;align-items:flex-start;gap:8px;margin:14px 0 4px"><input type="checkbox" id="nsync" style="width:22px;height:22px;margin-top:2px;flex:0 0 auto"><label for="nsync" style="margin:0;font-size:13px;color:var(--tx)">名簿に合わせる(取り込んだ名簿にない名前は候補から外し、名簿に戻れば候補に戻す。過去の依頼は残ります)</label></div>
+  <label>名前の自動取り込みURL(名前だけ)</label>
+  <input id="nurl" placeholder="GistまたはGoogleスプレッドシートのURL" autocomplete="off">
+  <div class="row" style="margin-top:8px"><button class="btn sub" id="nSave">保存して取り込む</button><button class="btn sub" id="nClr">解除</button></div>
+  <div class="note">アプリを開くたびに、このURLの名前を読んで反映します。Excelファイルの読み込み、スタッフ名のリンクも、同じ設定で動きます。</div>
+  <div id="stl"></div>
+</section>
+
+<section id="v3" class="hid">
+  <div class="calh"><button id="cp">前月</button><b id="cmt"></b><button id="cn">次月</button></div>
+  <div class="cal" id="cg"></div>
+  <div class="note">赤い数字は未完了の依頼、灰色は完了・却下のみの日です。日付をタップすると詳細が出ます。</div>
+  <div id="cdet"></div>
+</section>
+
+<section id="v2" class="hid">
+  <label>WOWトークの本文を貼り付け</label>
+  <textarea id="body" placeholder="メッセージを長押し→コピーして、ここに貼り付け"></textarea>
+  <div class="row" style="margin-top:8px">
+    <div><label>受信日時(未入力なら今)</label><input id="rv" type="datetime-local"></div>
+  </div>
+  <button class="btn full" id="bParse">本文から自動入力</button>
+  <div class="note" id="pn"></div>
+  <hr style="border:0;border-top:1px solid var(--ln);margin:14px 0 0">
+  <label>依頼者</label>
+  <input id="nm" placeholder="スタッフ名" autocomplete="off">
+  <div id="nsg" class="hid"></div>
+  <datalist id="sl"></datalist>
+  <div id="dbar" class="hid"></div>
+  <div class="row">
+    <div><label>対象日</label><input id="dt" type="date"><div id="dtl" class="dtl"></div></div>
+    <div><label>種類</label><select id="ty"><option>欠勤</option><option>早退</option><option>遅刻</option><option>時間変更</option><option>その他</option></select></div>
+  </div>
+  <div class="row">
+    <div><label>元の開始</label><input id="os" type="time"></div>
+    <div><label>元の終了</label><input id="oe" type="time"></div>
+  </div>
+  <div class="row">
+    <div><label>変更後の開始</label><input id="ns" type="time"></div>
+    <div><label>変更後の終了</label><input id="ne" type="time"></div>
+  </div>
+  <label>理由・メモ</label>
+  <textarea id="rs" style="min-height:70px"></textarea>
+  <div id="en" style="color:var(--red);font-size:14px;font-weight:700;margin-top:10px"></div>
+  <button class="btn full" id="bSave">保存</button>
+  <button class="btn sub full" id="bClear">入力をクリア</button>
+</section>
+</main>
+<div id="snack" class="hid"></div>
+
+<script>
+const K='shiftapp:v1';
+let S={staff:[],reqs:[]},filt='open',editId=null;
+try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
+S.hidden=S.hidden||[];S.reqs.forEach(r=>{if(r.name&&!S.staff.includes(r.name))S.staff.push(r.name)});
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const WD='日月火水木金土';
+const day0=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const nowLocal=()=>{const d=new Date();return ymd(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const hm=t=>{if(!t)return'';const[a,b]=t.split(':');return(+a)+':'+b};
+const dstr=d=>{const w=d.getDay();return '<b class="dd">'+(d.getMonth()+1)+'/'+d.getDate()+'(<span class="'+(w===0?'su':w===6?'sa':'')+'">'+WD[w]+'</span>)</b>'};
+let sT;
+function snack(msg,act,fn){const e=$('snack');e.className='snack';e.innerHTML='<span>'+esc(msg)+'</span>'+(act?'<a>'+esc(act)+'</a>':'');e.onclick=ev=>{if(ev.target.tagName==='A'&&fn)fn();e.className='hid'};clearTimeout(sT);sT=setTimeout(()=>{e.className='hid'},8000)}
+function copyReply(r){
+  const d=new Date(r.dt+'T00:00');
+  const t=r.name+'さん、'+(d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+')の'+(['欠勤','早退','遅刻'].includes(r.ty)?r.ty:'シフト変更')+'の件、承知しました。';
+  const ok=()=>snack('返信文をコピーしました');
+  const fb=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){snack(t)}a.remove()};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb();
+}
+
+function norm(t){
+  return t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))
+    .replace(/：/g,':').replace(/[〜～~–−―]/g,'-')
+    .replace(/(\d{1,2})時半/g,'$1:30')
+    .replace(/(\d{1,2})時(\d{1,2})分?/g,(m,h,mi)=>h+':'+pad(+mi))
+    .replace(/(\d{1,2})時/g,'$1:00');
+}
+const p2=t=>{const[a,b]=t.split(':');return pad(+a)+':'+b};
+
+function parse(raw,rv){
+  const t=norm(raw),o={},base=day0(rv);let m,d=null;
+  if(m=t.match(/(\d{1,2})月(\d{1,2})日/)){
+    d=new Date(base.getFullYear(),m[1]-1,+m[2]);
+    if(base-d>180*864e5)d.setFullYear(d.getFullYear()+1);
+  }else if(m=t.match(/(\d{1,2})日/)){
+    d=new Date(base.getFullYear(),base.getMonth(),+m[1]);
+    if(d<base)d=new Date(base.getFullYear(),base.getMonth()+1,+m[1]);
+  }else if(/明後日/.test(t)){d=new Date(base);d.setDate(d.getDate()+2)}
+  else if(/明日/.test(t)){d=new Date(base);d.setDate(d.getDate()+1)}
+  else if(/今日|本日/.test(t)){d=new Date(base)}
+  else if(m=t.match(/([日月火水木金土])曜/)){
+    d=new Date(base);d.setDate(d.getDate()+(WD.indexOf(m[1])-base.getDay()+7)%7);
+  }
+  if(d)o.dt=ymd(d);
+  if(m=t.match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/)){o.os=p2(m[1]);o.oe=p2(m[2])}
+  const ms=t.match(/(\d{1,2}:\d{2})(?:頃|ごろ)?まで/);
+  const ml=t.match(/(\d{1,2}:\d{2})(?:頃|ごろ)?(?:から|に)(?:入|出|お願|来)/);
+  if(/(いけ|行け)(ない|そうにない|なさそう)|休み|休ませ|欠勤|[入出来](れ|られ)(ない|そうにない|なさそう)|できない|できそうにない|無理/.test(t))o.ty='欠勤';
+  else if(ms){o.ty='早退';o.ns=o.os||'';o.ne=p2(ms[1])}
+  else if(ml||/遅れ|遅刻/.test(t)){o.ty='遅刻';if(ml){o.ns=p2(ml[1]);o.ne=o.oe||''}}
+  else o.ty='その他';
+  return o;
+}
+
+function setTab(n){
+  if(n!==2&&editId)clearForm();
+  $('v1').classList.toggle('hid',n!==1);$('v2').classList.toggle('hid',n!==2);$('v3').classList.toggle('hid',n!==3);$('v4').classList.toggle('hid',n!==4);
+  $('t1').classList.toggle('on',n===1);$('t2').classList.toggle('on',n===2);$('t3').classList.toggle('on',n===3);$('t4').classList.toggle('on',n===4);
+  if(n===1)render();if(n===3)renderCal();if(n===4)renderStaff();if(n===2)renderBar();window.scrollTo(0,0);
+}
+$('t1').onclick=()=>setTab(1);
+$('t2').onclick=()=>{if(!editId&&!$('rv').value)$('rv').value=nowLocal();setTab(2)};
+
+function dRange(a,b){
+  const r=[],d=new Date(a+'T00:00'),e=new Date(b+'T00:00');
+  for(let n=0;d<=e&&n<62;n++){r.push(ymd(d));d.setDate(d.getDate()+1)}
+  return r.length?r:[a];
+}
+function parseMulti(raw,rv){
+  const re=/([0-9０-９]{1,2})月([0-9０-９]{1,2})日|([0-9０-９]{1,2})日|明後日|明日|今日|本日|[日月火水木金土]曜|[0-9０-９]{1,2}(?=[・、,][0-9０-９]{1,2}日)/g;
+  const one=()=>{const o=parse(raw,rv);o.rs=raw;return[o]};
+  const toks=[];let m;
+  while(m=re.exec(raw)){let tx=m[0];if(!/[日曜]$/.test(tx))tx+='日';toks.push({i:m.index,e:m.index+m[0].length,dt:parse(tx,rv).dt})}
+  const sg=[];
+  for(let k=0;k<toks.length;k++){
+    const t=toks[k],n=toks[k+1];
+    if(n&&t.dt&&n.dt&&/^(から|〜|~|～|-|ー|–)$/.test(raw.slice(t.e,n.i))){sg.push({i:t.i,e:n.e,dts:dRange(t.dt,n.dt)});k++}
+    else sg.push({i:t.i,e:t.e,dts:t.dt?[t.dt]:[]});
+  }
+  if(!sg.length||(sg.length===1&&sg[0].dts.length<=1))return one();
+  const groups=[];
+  sg.forEach((x,k)=>{
+    const end=k+1<sg.length?sg[k+1].i:raw.length;
+    const text=raw.slice(x.i,end).trim(),rest=raw.slice(x.e,end).trim(),key=x.dts.join(',');
+    const g=groups.find(y=>y.key===key);
+    if(g)g.text+=' '+text;else groups.push({key,dts:x.dts,text,rest});
+  });
+  if(groups.length===1&&groups[0].dts.length<=1)return one();
+  const real=[],pd=[],pt=[];
+  groups.forEach((g,i)=>{
+    const o=parse(g.text,rv);
+    const info=o.ty!=='その他'||o.os||o.ns||o.ne;
+    if(info){
+      const txt=pt.splice(0).concat(g.text).join(' ').replace(/[、,\s]+$/,'');
+      real.push({o,dts:pd.splice(0).concat(g.dts),rs:txt});
+    }else if(i<groups.length-1&&/^[\sとや、,・]*$/.test(g.rest)){pd.push(...g.dts);pt.push(g.text)}
+    else{pd.length=0;pt.length=0}
+  });
+  if(!real.length)return one();
+  const out=[];
+  real.forEach(x=>{(x.dts.length?x.dts:[undefined]).forEach(d=>out.push(Object.assign({},x.o,{dt:d,rs:x.rs})))});
+  return out.sort((x,y)=>(x.dt||'').localeCompare(y.dt||''));
+}
+
+let drafts=[{ty:'欠勤'}],cur=0;
+const rdForm=()=>({dt:$('dt').value,ty:$('ty').value,os:$('os').value,oe:$('oe').value,ns:$('ns').value,ne:$('ne').value,rs:$('rs').value});
+function wrForm(d){$('dt').value=d.dt||'';$('ty').value=d.ty||'欠勤';$('os').value=d.os||'';$('oe').value=d.oe||'';$('ns').value=d.ns||'';$('ne').value=d.ne||'';$('rs').value=d.rs||'';syncTy()}
+function renderBar(){
+  const b=$('dbar');
+  if(editId){b.className='hid';b.innerHTML='';return}
+  drafts[cur]=rdForm();
+  b.className='chips';
+  b.innerHTML=(drafts.length>1?drafts.map((d,i)=>{const dd=d.dt?new Date(d.dt+'T00:00'):null;return '<button data-i="'+i+'" class="'+(i===cur?'on':'')+'">'+(i+1)+'件目 '+(dd?(dd.getMonth()+1)+'/'+dd.getDate()+'('+WD[dd.getDay()]+')':'日付未入力')+' '+esc(d.ty||'')+'</button>'}).join(''):'')+'<button data-a="add">＋変更を追加</button>'+(drafts.length>1?'<button data-a="del">この件を削除</button>':'');
+}
+$('dbar').onclick=e=>{
+  const t=e.target;
+  if(t.dataset.i!==undefined){drafts[cur]=rdForm();cur=+t.dataset.i;wrForm(drafts[cur]);renderBar()}
+  else if(t.dataset.a==='add'){drafts[cur]=rdForm();drafts.push({ty:'欠勤',dt:drafts[cur].dt});cur=drafts.length-1;wrForm(drafts[cur]);renderBar()}
+  else if(t.dataset.a==='del'){drafts.splice(cur,1);cur=Math.min(cur,drafts.length-1);wrForm(drafts[cur]);renderBar()}
+};
+
+$('bParse').onclick=()=>{
+  const raw=$('body').value.trim();
+  if(!raw){$('pn').textContent='本文を貼り付けてください。';return}
+  const rv=$('rv').value?new Date($('rv').value):new Date();
+  const L=parseMulti(raw,rv);
+  drafts=L;cur=0;wrForm(drafts[0]);renderBar();
+  $('pn').textContent=(L.length>1?'変更が'+L.length+'件見つかりました。下の「1件目」「2件目」で切り替えて確認してください。':'自動入力しました。')+'依頼者名を入れて、内容を確認してから保存してください。'+(L.some(o=>!o.dt)?'読み取れなかった項目:対象日':'');
+};
+
+function updDt(){
+  const v=$('dt').value;if(!v){$('dtl').innerHTML='';return}
+  const d=new Date(v+'T00:00'),n=Math.round((d-day0(new Date()))/864e5);
+  $('dtl').innerHTML=dstr(d)+'<span class="dls '+(n<0?'u0':'')+'">'+(n<0?Math.abs(n)+'日前':n===0?'今日':n===1?'明日':'あと'+n+'日')+'</span>';
+}
+$('dt').oninput=()=>{updDt();renderBar()};
+function syncTy(){updDt();const k=$('ty').value==='欠勤';['ns','ne'].forEach(i=>{$(i).disabled=k;if(k)$(i).value=''})}
+$('ty').onchange=()=>{syncTy();renderBar()};
+function clearForm(){
+  ['body','nm','dt','os','oe','ns','ne','rs'].forEach(i=>$(i).value='');
+  $('ty').value='欠勤';$('rv').value=nowLocal();$('pn').textContent='';$('en').textContent='';editId=null;$('bSave').textContent='保存';
+  drafts=[{ty:'欠勤'}];cur=0;syncTy();renderBar();
+}
+$('bClear').onclick=clearForm;
+
+function doSave(mode){
+  const name=$('nm').value.trim();syncTy();
+  $('en').textContent='';
+  if(!name){$('en').textContent='依頼者名を入力してください。';$('nm').focus();return}
+  let L;
+  if(editId)L=[rdForm()];else{drafts[cur]=rdForm();L=drafts}
+  for(let i=0;i<L.length;i++)if(!L[i].dt){
+    if(!editId){cur=i;wrForm(L[i]);renderBar()}
+    $('en').textContent=(L.length>1?(i+1)+'件目の':'')+'対象日を入力してください。';$('dt').focus();return;
+  }
+  const dup=[...new Set([].concat(...L.map(f=>S.reqs.filter(x=>x.id!==editId&&x.name===name&&x.dt===f.dt&&isOpen(x)))))];
+  if(dup.length&&!mode){$('en').innerHTML='同じ人・同じ日の未完了の依頼が'+dup.length+'件あります(再変更の可能性)。<br><button class="btn sub" data-m="rep" style="margin:6px 6px 0 0">前の依頼を却下して保存</button><button class="btn sub" data-m="add" style="margin-top:6px">両方残して保存</button>';return}
+  if(!S.staff.includes(name))S.staff.push(name);
+  L.forEach((f,i)=>{
+    const k=f.ty==='欠勤';
+    const r={id:editId||('r'+Date.now()+'_'+i),name,dt:f.dt,ty:f.ty,os:f.os||'',oe:f.oe||'',ns:k?'':(f.ns||''),ne:k?'':(f.ne||''),rs:(f.rs||'').trim(),rv:$('rv').value||nowLocal(),st:'未対応'};
+    const j=S.reqs.findIndex(x=>x.id===r.id);
+    if(j>=0){r.st=S.reqs[j].st;S.reqs[j]=r}else S.reqs.push(r);
+  });
+  if(mode==='rep')dup.forEach(x=>{x.st='却下'});
+  const n=L.length;
+  save();clearForm();setTab(1);
+  if(n>1)snack(n+'件登録しました');
+}
+$('bSave').onclick=()=>doSave();
+$('en').onclick=e=>{const m=e.target.dataset.m;if(m)doSave(m)};
+
+function left(r){return Math.round((new Date(r.dt+'T00:00')-day0(new Date()))/864e5)}
+const isOpen=r=>r.st==='未対応'||r.st==='対応中';
+
+function render(){
+  const lb=lastB(),dy=lb?Math.floor((Date.now()-lb)/864e5):0;
+  const warn=S.reqs.length&&(!lb||dy>=7);
+  $('bk').className=warn?'bk':'hid';
+  $('bk').innerHTML=warn?'バックアップが'+(lb?dy+'日前です。':'まだありません。')+'<a data-a="bk">今すぐ共有で送る</a>':'';
+  $('sl').innerHTML=S.staff.filter(s=>!S.hidden.includes(s)).sort((a,b)=>a.localeCompare(b,'ja')).map(s=>'<option value="'+esc(s)+'">').join('');
+  const open=S.reqs.filter(isOpen);
+  const pend=S.reqs.filter(r=>r.st==='未対応').length;
+  const soon=open.filter(r=>left(r)>=0&&left(r)<=1).length;
+  const over=open.filter(r=>left(r)<0).length;
+  $('sum').innerHTML='<div><b>'+pend+'</b><span>未対応</span></div><div class="warn"><b>'+soon+'</b><span>今日・明日</span></div><div class="bad"><b>'+over+'</b><span>期限切れ</span></div>';
+  $('chips').innerHTML=[['open','未完了'],['all','すべて'],['done','完了・却下']].map(c=>'<button data-f="'+c[0]+'" class="'+(filt===c[0]?'on':'')+'">'+c[1]+'</button>').join('');
+  const q=$('q').value.trim();
+  let L=S.reqs.filter(r=>filt==='all'||(filt==='open'?isOpen(r):!isOpen(r)));
+  if(q)L=L.filter(r=>(r.name+r.rs).includes(q));
+  L.sort((a,b)=>isOpen(a)!==isOpen(b)?(isOpen(a)?-1:1):(isOpen(a)?a.dt.localeCompare(b.dt):b.dt.localeCompare(a.dt)));
+  if(!L.length){$('list').innerHTML='<div class="empty">'+(S.reqs.length?'該当する依頼はありません。':'依頼はまだありません。「依頼を追加」から貼り付けて登録します。')+'</div>';return}
+  $('list').innerHTML=L.map(r=>{
+    const n=left(r),d=new Date(r.dt+'T00:00');
+    let dl='',cls='';
+    if(isOpen(r)){
+      if(n<0){dl='期限切れ';cls='u0'}else if(n===0){dl='今日';cls='u0'}else if(n===1){dl='明日';cls='u1'}else dl='あと'+n+'日';
+    }else cls='dn';
+    const tm=r.os||r.oe?hm(r.os)+'〜'+hm(r.oe):'';
+    const to=(r.ns||r.ne)?(r.ty==='早退'?'→ '+hm(r.ne)+'まで':r.ty==='遅刻'?'→ '+hm(r.ns)+'から':'→ '+hm(r.ns)+'〜'+hm(r.ne)):'';
+    return '<div class="card '+cls+'" data-id="'+r.id+'"><div class="top"><span class="nm">'+esc(r.name)+'</span><span class="dl" style="color:var(--'+(cls==='u1'?'amb':'red')+')">'+dl+'</span></div>'
+    +'<div class="meta">'+dstr(d)+'<span class="tag">'+r.ty+'</span>'+esc(tm)+' '+esc(to)+'</div>'
+    +(r.rs?'<div class="rs">'+esc(r.rs.length>90?r.rs.slice(0,90)+'…':r.rs)+'</div>':'')
+    +'<div class="st">'+['未対応','対応中','完了','却下'].map(s=>'<button data-s="'+s+'" class="'+(r.st===s?'on':'')+'">'+s+'</button>').join('')+'</div>'
+    +'<div class="act"><a data-a="edit">編集</a><a data-a="cp">返信コピー</a>'+'<a data-a="del">削除</a></div></div>';
+  }).join('');
+}
+$('q').oninput=render;
+$('chips').onclick=e=>{const f=e.target.dataset.f;if(f){filt=f;render()}};
+$('list').onclick=e=>{
+  const c=e.target.closest('.card');if(!c)return;
+  const r=S.reqs.find(x=>x.id===c.dataset.id);if(!r)return;
+  if(e.target.dataset.s){r.st=e.target.dataset.s;save();render()}
+  else if(e.target.dataset.a==='del'){
+    if(e.target.dataset.sure){const ix=S.reqs.indexOf(r);S.reqs.splice(ix,1);save();render();snack('削除しました','元に戻す',()=>{S.reqs.splice(Math.min(ix,S.reqs.length),0,r);save();render()})}
+    else{e.target.textContent='本当に削除';e.target.dataset.sure='1'}
+  }else if(e.target.dataset.a==='cp'){copyReply(r)}else if(e.target.dataset.a==='edit'){
+    editId=r.id;setTab(2);
+    $('nm').value=r.name;$('dt').value=r.dt;$('ty').value=r.ty;$('os').value=r.os;$('oe').value=r.oe;$('ns').value=r.ns;$('ne').value=r.ne;$('rs').value=r.rs;$('rv').value=r.rv;$('bSave').textContent='更新';syncTy();
+  }
+};
+
+let cm=new Date(),cs=null;cm=new Date(cm.getFullYear(),cm.getMonth(),1);
+function renderCal(){
+  const y=cm.getFullYear(),m=cm.getMonth();
+  $('cmt').textContent=y+'年'+(m+1)+'月';
+  const first=new Date(y,m,1).getDay(),dim=new Date(y,m+1,0).getDate(),today=ymd(new Date());
+  let h=WD.split('').map(w=>'<div class="wd">'+w+'</div>').join('');
+  for(let i=0;i<first;i++)h+='<div></div>';
+  for(let d=1;d<=dim;d++){
+    const k=y+'-'+pad(m+1)+'-'+pad(d),rs=S.reqs.filter(r=>r.dt===k),op=rs.filter(isOpen).length;
+    h+='<div class="cd'+(k===today?' td':'')+(k===cs?' sel':'')+'" data-k="'+k+'"><span>'+d+'</span>'+(rs.length?'<i class="'+(op?'':'dn')+'">'+rs.length+'</i>':'')+'</div>';
+  }
+  $('cg').innerHTML=h;
+  if(!cs){$('cdet').innerHTML='';return}
+  const dd=new Date(cs+'T00:00'),L=S.reqs.filter(r=>r.dt===cs);
+  $('cdet').innerHTML='<h2 style="font-size:15px;margin:14px 0 0">'+(dd.getMonth()+1)+'/'+dd.getDate()+'('+WD[dd.getDay()]+') '+L.length+'件</h2>'+(L.length?L.map(r=>{
+    const tm=r.os||r.oe?hm(r.os)+'〜'+hm(r.oe):'',to=(r.ns||r.ne)?(r.ty==='早退'?'→ '+hm(r.ne)+'まで':r.ty==='遅刻'?'→ '+hm(r.ns)+'から':'→ '+hm(r.ns)+'〜'+hm(r.ne)):'';
+    return '<div class="cr" data-id="'+r.id+'"><span class="nm">'+esc(r.name)+'</span> <span class="tag">'+r.ty+'</span><div class="meta">'+esc(tm+' '+to)+'</div>'
+    +(r.rs?'<div class="rs">'+esc(r.rs.length>60?r.rs.slice(0,60)+'…':r.rs)+'</div>':'')
+    +'<div class="st">'+['未対応','対応中','完了','却下'].map(s=>'<button data-s="'+s+'" class="'+(r.st===s?'on':'')+'">'+s+'</button>').join('')+'</div><div class="act"><a data-a="edit">編集</a></div></div>';
+  }).join(''):'<div class="empty">この日の依頼はありません。</div>');
+}
+$('t3').onclick=()=>setTab(3);
+$('cp').onclick=()=>{cm=new Date(cm.getFullYear(),cm.getMonth()-1,1);cs=null;renderCal()};
+$('cn').onclick=()=>{cm=new Date(cm.getFullYear(),cm.getMonth()+1,1);cs=null;renderCal()};
+$('cg').onclick=e=>{const c=e.target.closest('.cd');if(c){cs=cs===c.dataset.k?null:c.dataset.k;renderCal()}};
+$('cdet').onclick=e=>{
+  const c=e.target.closest('.cr');if(!c)return;
+  const r=S.reqs.find(x=>x.id===c.dataset.id);if(!r)return;
+  if(e.target.dataset.s){r.st=e.target.dataset.s;save();renderCal()}
+  else if(e.target.dataset.a==='edit'){
+    editId=r.id;setTab(2);
+    $('nm').value=r.name;$('dt').value=r.dt;$('ty').value=r.ty;$('os').value=r.os;$('oe').value=r.oe;$('ns').value=r.ns;$('ne').value=r.ne;$('rs').value=r.rs;$('rv').value=r.rv;$('bSave').textContent='更新';syncTy();
+  }
+};
+const LB='shiftapp:lastbackup';
+const lastB=()=>{try{return +localStorage.getItem(LB)||0}catch(e){return 0}};
+const mark=()=>{try{localStorage.setItem(LB,String(Date.now()))}catch(e){}};
+const bfile=()=>new File([JSON.stringify(S)],'shift-backup-'+ymd(new Date())+'.json',{type:'application/json'});
+$('bFile').onclick=()=>{const f=bfile(),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();mark();render();$('io').value='ダウンロードに '+f.name+' を保存しました。'};
+$('bShare').onclick=async()=>{
+  const f=bfile();
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'シフト管理バックアップ'});mark();render()}
+    else $('io').value='この端末では共有で送れません。「ファイルに保存」を使ってください。';
+  }catch(e){}
+};
+$('bk').onclick=e=>{if(e.target.dataset.a==='bk')$('bShare').click()};
+$('bRest').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(d&&Array.isArray(d.reqs)&&Array.isArray(d.staff)){if(confirm('今のデータを、このファイルの内容に置き換えます。よろしいですか?')){S=d;S.hidden=S.hidden||[];save();render()}}
+    else alert('バックアップファイルの形式が違います。');
+  }catch(x){alert('読み込めませんでした。')}
+  e.target.value='';
+};
+function nsg(){
+  const q=$('nm').value.trim(),b=$('nsg');
+  const L=S.staff.filter(x=>!S.hidden.includes(x)&&x!==q&&(!q||x.includes(q))).sort((a,c)=>a.localeCompare(c,'ja')).slice(0,30);
+  if(!L.length){b.className='hid';return}
+  b.className='nsg';b.innerHTML=L.map(x=>'<button type="button" data-n="'+esc(x)+'">'+esc(x)+'</button>').join('');
+}
+$('nm').oninput=nsg;$('nm').onfocus=nsg;
+$('nm').onblur=()=>setTimeout(()=>{$('nsg').className='hid'},250);
+$('nsg').onclick=e=>{const n=e.target.dataset.n;if(n){$('nm').value=n;$('nsg').className='hid';$('nm').blur()}};
+let stEdit=null;
+function renderStaff(){
+  const L=S.staff.slice().sort((a,b)=>a.localeCompare(b,'ja'));
+  $('stl').innerHTML=L.length?L.map(n=>{
+    const h=S.hidden.includes(n);
+    if(stEdit===n)return '<div class="cr" data-n="'+esc(n)+'"><input id="sne" value="'+esc(n)+'"><div class="note">既にある名前にすると、その人に統合されます。</div><div class="act"><a data-a="ok">保存</a><a data-a="no">キャンセル</a></div></div>';
+    return '<div class="cr'+(h?' dn':'')+'" data-n="'+esc(n)+'"><div class="top"><a class="nm" data-a="go">'+esc(n)+'</a><span class="meta">'+(h?'候補から外し中':'')+'</span></div><div class="act"><a data-a="ren">名前変更・統合</a><a data-a="hid">'+(h?'候補に戻す':'候補から外す')+'</a><a data-a="rm">削除</a></div></div>';
+  }).join(''):'<div class="empty">スタッフはまだ登録されていません。</div>';
+}
+function addNames(list,pre){
+  const add=[];
+  list.map(x=>x.trim()).filter(Boolean).forEach(n=>{if(!S.staff.includes(n)&&!add.includes(n))add.push(n)});
+  const skip=list.filter(x=>x.trim()).length-add.length;
+  S.staff=S.staff.concat(add);save();renderStaff();
+  snack((pre||'')+add.length+'人を追加しました'+(skip?'(登録済み・重複'+skip+'件を除く)':''),add.length?'元に戻す':null,()=>{S.staff=S.staff.filter(x=>!add.includes(x));save();renderStaff()});
+}
+$('stAdd').onclick=()=>{const l=$('stn').value.split(/[\r\n\t,、]+/);if(!l.some(x=>x.trim()))return;$('stn').value='';addNames(l)};
+function pickNames(rows){
+  if(!rows.length)return[];
+  const H=['氏名','名前','スタッフ名','スタッフ','従業員名','name'];
+  const hi=rows[0].findIndex(c=>H.includes(String(c||'').trim().toLowerCase()));
+  const col=hi>=0?hi:0,st=hi>=0?1:0;
+  return rows.slice(st).map(r=>String(r[col]||'').trim()).filter(x=>x&&!/^\d+$/.test(x));
+}
+const xd=t=>t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&amp;/g,'&');
+const xt=x=>{let o='',m;const re=/<t[^>]*>([\s\S]*?)<\/t>/g;x=x.replace(/<rPh[\s\S]*?<\/rPh>/g,'');while(m=re.exec(x))o+=m[1];return xd(o)};
+async function readXlsx(buf,idx){
+  const u=new Uint8Array(buf),dv=new DataView(buf),dec=new TextDecoder();
+  let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('zip');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const F={};
+  for(let i=0;i<n;i++){
+    const nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);
+    F[dec.decode(u.subarray(p+46,p+46+nl))]={m:dv.getUint16(p+10,true),c:dv.getUint32(p+20,true),o:dv.getUint32(p+42,true)};
+    p+=46+nl+el+cl;
+  }
+  const get=async k=>{
+    const f=F[k];if(!f)return null;
+    const a=f.o+30+dv.getUint16(f.o+26,true)+dv.getUint16(f.o+28,true),d=u.subarray(a,a+f.c);
+    if(f.m===0)return dec.decode(d);
+    return await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+  const ss=await get('xl/sharedStrings.xml'),sst=[];
+  if(ss){const re=/<si>([\s\S]*?)<\/si>/g;let m;while(m=re.exec(ss))sst.push(xt(m[1]))}
+  let sn=null;
+  const wbx=await get('xl/workbook.xml'),rls=await get('xl/_rels/workbook.xml.rels'),ids=[];
+  if(wbx&&rls){
+    let q;const r1=/<sheet\b[^>]*>/g;
+    while(q=r1.exec(wbx)){const id=/r:id="([^"]+)"/.exec(q[0]);if(id)ids.push(id[1])}
+    const tg={},r2=/<Relationship\b[^>]*>/g;
+    while(q=r2.exec(rls)){const i=/\bId="([^"]+)"/.exec(q[0]),t=/\bTarget="([^"]+)"/.exec(q[0]);if(i&&t)tg[i[1]]=t[1]}
+    const k=Math.min(Math.max(idx||1,1),ids.length)-1,t=tg[ids[k]];
+    if(t){const pth=t[0]==='/'?t.slice(1):'xl/'+t;if(F[pth]){sn=pth;readXlsx.info={used:k+1,total:ids.length}}}
+  }
+  if(!sn){sn=Object.keys(F).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))[0];readXlsx.info={used:1,total:1}}
+  if(!sn)throw new Error('sheet');
+  const rows=[],f=F[sn];
+  const a0=f.o+30+dv.getUint16(f.o+26,true)+dv.getUint16(f.o+28,true),d0=u.subarray(a0,a0+f.c);
+  let st=new Blob([d0]).stream();
+  if(f.m!==0)st=st.pipeThrough(new DecompressionStream('deflate-raw'));
+  const rd=st.pipeThrough(new TextDecoderStream()).getReader();
+  let tx='',gap=0,seen=false,stop=false;
+  const cre=/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+  while(!stop){
+    const{done,value}=await rd.read();
+    if(value)tx+=value;
+    const cut=done?tx.length:tx.lastIndexOf('</row>')+6;
+    if(cut>5||done){
+      const proc=tx.slice(0,cut);tx=tx.slice(cut);
+      const rre=/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g;let rm;
+      while(rm=rre.exec(proc)){
+        let any=false;const body=rm[1]||'';let cm;cre.lastIndex=0;
+        while(cm=cre.exec(body)){
+          const r=/\br="([A-Z]+)(\d+)"/.exec(cm[1]);if(!r)continue;
+          let ci=0;for(const ch of r[1])ci=ci*26+ch.charCodeAt(0)-64;
+          const t=(/\bt="(\w+)"/.exec(cm[1])||[])[1],bd=cm[2]||'',v=/<v>([\s\S]*?)<\/v>/.exec(bd);
+          let val='';
+          if(t==='s'&&v)val=sst[+v[1]]||'';else if(t==='inlineStr')val=xt(bd);else if(v)val=xd(v[1]);
+          if(val!==''){(rows[+r[2]-1]=rows[+r[2]-1]||[])[ci-1]=val;any=true}
+        }
+        if(any){seen=true;gap=0}else if(seen&&++gap>=300){stop=true;break}
+      }
+    }
+    if(done)break;
+  }
+  try{await rd.cancel()}catch(e){}
+  return rows.filter(Boolean);
+}
+$('stf').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    if(/\.xls$/i.test(f.name)){snack('古い形式(.xls)は読めません。.xlsxで保存し直すか、列をコピーして貼り付けてください。');return}
+    const buf=await f.arrayBuffer();let rows,pre='';
+    if(/\.xls[xm]$/i.test(f.name)){const want=+$('stsh').value||2;rows=await readXlsx(buf,want);const inf=readXlsx.info;if(inf&&inf.total<want)pre='シートが'+inf.total+'枚のため、'+inf.used+'枚目を読みました。'}
+    else{
+      let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(x){t=new TextDecoder('shift_jis').decode(buf)}
+      rows=t.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split(/[,\t]/).map(c=>c.replace(/^"|"$/g,'')));
+    }
+    const names=pickNames(rows);
+    if(!names.length){snack('名前が見つかりませんでした。');return}
+    applyNames(names,{pre});
+  }catch(x){snack('読み込めませんでした。名前の列をコピーして貼り付けてください。')}
+};
+$('stl').onclick=e=>{
+  const c=e.target.closest('.cr'),a=e.target.dataset.a;if(!c||!a)return;
+  const n=c.dataset.n;
+  if(a==='go'){$('q').value=n;filt='all';setTab(1)}
+  else if(a==='ren'){stEdit=n;renderStaff();const i=$('sne');if(i)i.focus()}
+  else if(a==='no'){stEdit=null;renderStaff()}
+  else if(a==='ok'){
+    const v=$('sne').value.trim();
+    if(v&&v!==n){
+      let k=0;S.reqs.forEach(r=>{if(r.name===n){r.name=v;k++}});
+      S.staff=S.staff.filter(x=>x!==n);S.hidden=S.hidden.filter(x=>x!==n);
+      if(!S.staff.includes(v))S.staff.push(v);
+      save();snack('「'+n+'」を「'+v+'」にしました');
+    }
+    stEdit=null;renderStaff();
+  }
+  else if(a==='hid'){S.hidden=S.hidden.includes(n)?S.hidden.filter(x=>x!==n):S.hidden.concat(n);save();renderStaff()}
+  else if(a==='rm'){
+    if(S.reqs.some(r=>r.name===n)){snack('依頼が残っているため削除できません。名前変更で統合できます。');return}
+    if(e.target.dataset.sure){S.staff=S.staff.filter(x=>x!==n);S.hidden=S.hidden.filter(x=>x!==n);save();renderStaff()}
+    else{e.target.textContent='本当に削除';e.target.dataset.sure='1'}
+  }
+};
+$('t4').onclick=()=>setTab(4);
+$('bCsv').onclick=()=>{
+  const h=['依頼者','対象日','種類','元開始','元終了','変更後開始','変更後終了','状態','受信日時','理由'];
+  const q=v=>'"'+String(v||'').replace(/"/g,'""')+'"';
+  $('io').value=[h.map(q).join(',')].concat(S.reqs.map(r=>[r.name,r.dt,r.ty,r.os,r.oe,r.ns,r.ne,r.st,r.rv,r.rs].map(q).join(','))).join('\n');
+  $('io').select();
+};
+$('bJson').onclick=()=>{$('io').value=JSON.stringify(S);$('io').select()};
+$('bLoad').onclick=()=>{
+  try{const d=JSON.parse($('io').value);if(d&&Array.isArray(d.reqs)&&Array.isArray(d.staff)){S=d;S.hidden=S.hidden||[];save();render();$('io').value='読み込みました。'}else $('io').value='形式が違います。'}
+  catch(e){$('io').value='読み込めませんでした。バックアップ表示の内容をそのまま貼り付けてください。'}
+};
+
+$('rv').value=nowLocal();
+render();
+const NU='shiftapp:nameurl',NS='shiftapp:namesync';
+const syncOn=()=>{try{return localStorage.getItem(NS)!=='0'}catch(e){return true}};
+function applyNames(names,o){
+  o=o||{};
+  const list=[...new Set(names.map(x=>String(x).trim()).filter(Boolean))];
+  if(!list.length)return;
+  const sync=syncOn();
+  const add=list.filter(n=>!S.staff.includes(n));
+  const act=S.staff.filter(n=>!S.hidden.includes(n));
+  const hide=sync?act.filter(n=>!list.includes(n)):[];
+  const back=sync?S.hidden.filter(n=>list.includes(n)):[];
+  if(hide.length>=5&&hide.length*2>act.length){
+    if(o.auto){snack('名簿が大きく変わったため、自動では反映しませんでした。「保存して取り込む」で確認してください。');return}
+    if(!o.noGuard&&!confirm('名簿にない'+hide.length+'人が、候補から外れます。よろしいですか?'))return;
+  }
+  if(!add.length&&!hide.length&&!back.length){if(!o.auto)snack((o.pre||'')+'変更はありません(名簿'+list.length+'人)');return}
+  const bs=S.staff.slice(),bh=S.hidden.slice();
+  S.staff=S.staff.concat(add);
+  S.hidden=S.hidden.filter(n=>!back.includes(n)).concat(hide);
+  save();renderStaff();
+  const pt=[];
+  if(add.length)pt.push(add.length+'人を追加');
+  if(hide.length)pt.push(hide.length+'人を候補から外す');
+  if(back.length)pt.push(back.length+'人を候補に戻す');
+  snack((o.pre||'')+pt.join('・')+'しました',o.auto?null:'元に戻す',()=>{S.staff=bs;S.hidden=bh;save();renderStaff()});
+}
+$('nsync').checked=syncOn();
+$('nsync').onchange=e=>{try{localStorage.setItem(NS,e.target.checked?'1':'0')}catch(x){}};
+const nameUrl=u=>{
+  u=u.trim();
+  let m=/gist\.github\.com\/([\w-]+)\/([0-9a-f]+)/.exec(u);
+  if(m)return 'https://gist.githubusercontent.com/'+m[1]+'/'+m[2]+'/raw';
+  m=/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/.exec(u);
+  if(!m||/\/gviz\/|output=csv|format=csv/.test(u))return u;
+  const g=/[#&?]gid=(\d+)/.exec(u);
+  return 'https://docs.google.com/spreadsheets/d/'+m[1]+'/gviz/tq?tqx=out:csv'+(g?'&gid='+g[1]:'');
+};
+async function pullNames(manual){
+  let u='';try{u=localStorage.getItem(NU)||''}catch(e){}
+  if(!u)return;
+  try{
+    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);
+    const r=await fetch(nameUrl(u),{cache:'no-store',signal:ctl.signal});clearTimeout(to);
+    if(!r.ok)throw new Error('http');
+    const t=(await r.text()).replace(/^\uFEFF/,'');
+    if(/^\s*<(!doctype|html)/i.test(t))throw new Error('html');
+    const rows=t.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split(/[,\t]/).map(c=>c.replace(/^"|"$/g,'')));
+    applyNames(pickNames(rows),{auto:!manual});
+  }catch(e){if(manual)snack('取り込めませんでした。URLと共有の設定を確認してください。')}
+}
+$('nSave').onclick=()=>{
+  const u=$('nurl').value.trim();if(!u)return;
+  try{localStorage.setItem(NU,u)}catch(e){}
+  pullNames(true);
+};
+$('nClr').onclick=()=>{try{localStorage.removeItem(NU)}catch(e){}$('nurl').value='';snack('自動取り込みを解除しました')};
+try{$('nurl').value=localStorage.getItem(NU)||''}catch(e){}
+$('stLink').onclick=async()=>{
+  const names=S.staff.filter(x=>!S.hidden.includes(x));
+  if(!names.length){snack('送る名前がありません。');return}
+  const url=location.origin+location.pathname+'#staff='+encodeURIComponent(names.join('|'));
+  try{if(navigator.share){await navigator.share({title:'シフト管理のスタッフ名',url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);snack('リンクをコピーしました。もう一方の端末に送って、開いてください。')}
+  catch(e){prompt('このリンクをコピーして、もう一方の端末に送ってください',url)}
+};
+function recvStaff(){
+  const h=location.hash||'';if(h.indexOf('#staff=')!==0)return;
+  let l=[];
+  try{l=decodeURIComponent(h.slice(7)).split('|').map(x=>x.trim()).filter(Boolean)}catch(e){return}
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  if(!l.length)return;
+  setTab(4);
+  const nw=l.filter(x=>!S.staff.includes(x)).length;
+  const hid=syncOn()?S.staff.filter(x=>!S.hidden.includes(x)&&!l.includes(x)).length:0;
+  if(!nw&&!hid&&!(syncOn()&&S.hidden.some(x=>l.includes(x)))){snack('届いた名前は、すべて登録済みです。');return}
+  if(confirm(l.length+'人の名簿が届いています(新しい名前'+nw+'人'+(hid?'、名簿にない'+hid+'人は候補から外れます':'')+')。反映しますか?'))applyNames(l,{noGuard:true});
+}
+recvStaff();
+if(navigator.onLine!==false)pullNames(false);
+try{window.addEventListener('hashchange',recvStaff)}catch(e){}
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+(function(){
+  let p;try{p=new URLSearchParams(location.search)}catch(e){return}
+  const t=(p.get('text')||'')||(p.get('title')||'');
+  if(!t)return;
+  $('body').value=t;$('rv').value=nowLocal();setTab(2);$('bParse').click();
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+})();
+
+</script>
+</body>
+</html>
