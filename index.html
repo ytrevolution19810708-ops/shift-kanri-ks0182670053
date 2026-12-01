@@ -71,6 +71,8 @@ input:disabled{opacity:.4}
 .dls{font-weight:700;color:var(--ac)}.dls.u0{color:var(--red)}
 .wd:nth-child(1){color:var(--red)}.wd:nth-child(7){color:var(--blu)}
 .cr.dn{opacity:.6}
+.wn{background:var(--card);border:1px solid var(--red);color:var(--red);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px;font-weight:700;cursor:pointer}
+.wn a{color:var(--blu);text-decoration:underline;margin-left:8px}
 .nsg{border:1px solid var(--ln);background:var(--card);border-radius:8px;margin-top:4px;max-height:220px;overflow-y:auto}
 .nsg button{display:block;width:100%;text-align:left;padding:12px;border:0;border-bottom:1px solid var(--ln);background:var(--card);color:var(--tx);font:inherit}
 .chips{flex-wrap:wrap}
@@ -87,9 +89,15 @@ input:disabled{opacity:.4}
 
 <section id="v1">
   <div id="bk" class="hid"></div>
+  <div id="wn" class="hid"></div>
   <input id="q" type="search" placeholder="名前・理由で検索">
   <div class="chips" id="chips"></div>
   <div id="list"></div>
+  <details>
+    <summary>設定</summary>
+    <label>未完了の依頼を警告する日数(対象日の何日前から)</label>
+    <select id="wdsel"></select>
+  </details>
   <details>
     <summary>バックアップ・復元・書き出し</summary>
     <div class="row" style="margin-top:8px">
@@ -97,7 +105,7 @@ input:disabled{opacity:.4}
       <button class="btn sub" id="bFile">ファイルに保存</button>
     </div>
     <label>ファイルから復元(今のデータは置き換わります)</label>
-    <input type="file" id="bRest" accept=".json,application/json">
+    <input type="file" id="bRest" accept=".json,.txt,application/json,text/plain">
     <div class="note">「共有で送る」から Googleドライブ・メール・LINEなど自分宛てに送っておくと、スマホを替えても復元できます。</div>
     <div class="row" style="margin-top:8px">
       <button class="btn sub" id="bCsv">CSV表示</button>
@@ -182,6 +190,8 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const WD='日月火水木金土';
 const day0=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 const nowLocal=()=>{const d=new Date();return ymd(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const WDK='shiftapp:warndays';
+const warnDays=()=>{try{const v=+localStorage.getItem(WDK);return v>=1&&v<=14?Math.floor(v):3}catch(e){return 3}};
 const hm=t=>{if(!t)return'';const[a,b]=t.split(':');return(+a)+':'+b};
 const dstr=d=>{const w=d.getDay();return '<b class="dd">'+(d.getMonth()+1)+'/'+d.getDate()+'(<span class="'+(w===0?'su':w===6?'sa':'')+'">'+WD[w]+'</span>)</b>'};
 let sT;
@@ -196,7 +206,7 @@ function copyReply(r){
 
 function norm(t){
   return t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))
-    .replace(/：/g,':').replace(/[〜～~–−―]/g,'-')
+    .replace(/：/g,':').replace(/(?<![\d:])(\d{1,2})[\/／](\d{1,2})(?![\d:])/g,'$1月$2日').replace(/[〜～~–−―]/g,'-')
     .replace(/(\d{1,2})時半/g,'$1:30')
     .replace(/(\d{1,2})時(\d{1,2})分?/g,(m,h,mi)=>h+':'+pad(+mi))
     .replace(/(\d{1,2})時/g,'$1:00');
@@ -218,7 +228,7 @@ function parse(raw,rv){
     d=new Date(base);d.setDate(d.getDate()+(WD.indexOf(m[1])-base.getDay()+7)%7);
   }
   if(d)o.dt=ymd(d);
-  if(m=t.match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/)){o.os=p2(m[1]);o.oe=p2(m[2])}
+  if(m=t.match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/)){o.os=p2(m[1]);o.oe=p2(m[2])}else if(m=t.match(/(\d{1,2}:\d{2})\s*-(?!\s*\d)/)){o.os=p2(m[1])}
   const ms=t.match(/(\d{1,2}:\d{2})(?:頃|ごろ)?まで/);
   const ml=t.match(/(\d{1,2}:\d{2})(?:頃|ごろ)?(?:から|に)(?:入|出|お願|来)/);
   if(/(いけ|行け)(ない|そうにない|なさそう)|休み|休ませ|欠勤|[入出来](れ|られ)(ない|そうにない|なさそう)|できない|できそうにない|無理/.test(t))o.ty='欠勤';
@@ -243,7 +253,7 @@ function dRange(a,b){
   return r.length?r:[a];
 }
 function parseMulti(raw,rv){
-  const re=/([0-9０-９]{1,2})月([0-9０-９]{1,2})日|([0-9０-９]{1,2})日|明後日|明日|今日|本日|[日月火水木金土]曜|[0-9０-９]{1,2}(?=[・、,][0-9０-９]{1,2}日)/g;
+  const re=/([0-9０-９]{1,2})月([0-9０-９]{1,2})日|(?<![0-9０-９:])[0-9０-９]{1,2}[\/／][0-9０-９]{1,2}(?![0-9０-９:])|([0-9０-９]{1,2})日|明後日|明日|今日|本日|[日月火水木金土]曜|[0-9０-９]{1,2}(?=[・、,][0-9０-９]{1,2}日)/g;
   const one=()=>{const o=parse(raw,rv);o.rs=raw;return[o]};
   const toks=[];let m;
   while(m=re.exec(raw)){let tx=m[0];if(!/[日曜]$/.test(tx))tx+='日';toks.push({i:m.index,e:m.index+m[0].length,dt:parse(tx,rv).dt})}
@@ -269,7 +279,7 @@ function parseMulti(raw,rv){
     if(info){
       const txt=pt.splice(0).concat(g.text).join(' ').replace(/[、,\s]+$/,'');
       real.push({o,dts:pd.splice(0).concat(g.dts),rs:txt});
-    }else if(i<groups.length-1&&/^[\sとや、,・]*$/.test(g.rest)){pd.push(...g.dts);pt.push(g.text)}
+    }else if(i<groups.length-1&&/^[\sとや、,・]*$/.test(g.rest.replace(/[（(][日月火水木金土祝][）)]/g,''))){pd.push(...g.dts);pt.push(g.text)}
     else{pd.length=0;pt.length=0}
   });
   if(!real.length)return one();
@@ -357,12 +367,14 @@ function render(){
   $('sl').innerHTML=S.staff.filter(s=>!S.hidden.includes(s)).sort((a,b)=>a.localeCompare(b,'ja')).map(s=>'<option value="'+esc(s)+'">').join('');
   const open=S.reqs.filter(isOpen);
   const pend=S.reqs.filter(r=>r.st==='未対応').length;
-  const soon=open.filter(r=>left(r)>=0&&left(r)<=1).length;
+  const WN=warnDays(),soon=open.filter(r=>left(r)>=0&&left(r)<=WN).length;
   const over=open.filter(r=>left(r)<0).length;
-  $('sum').innerHTML='<div><b>'+pend+'</b><span>未対応</span></div><div class="warn"><b>'+soon+'</b><span>今日・明日</span></div><div class="bad"><b>'+over+'</b><span>期限切れ</span></div>';
-  $('chips').innerHTML=[['open','未完了'],['all','すべて'],['done','完了・却下']].map(c=>'<button data-f="'+c[0]+'" class="'+(filt===c[0]?'on':'')+'">'+c[1]+'</button>').join('');
+  $('sum').innerHTML='<div><b>'+pend+'</b><span>未対応</span></div><div class="warn"><b>'+soon+'</b><span>'+WN+'日以内</span></div>';
+  const wnb=$('wn');
+  if(soon){wnb.className='wn';wnb.innerHTML='対象日まで'+WN+'日以内の、未完了の依頼が'+soon+'件あります<a>一覧で見る</a>'}else{wnb.className='hid';wnb.innerHTML=''}
+  $('chips').innerHTML=[['open','未完了'],['soon',WN+'日以内'],['all','すべて'],['done','完了・却下']].map(c=>'<button data-f="'+c[0]+'" class="'+(filt===c[0]?'on':'')+'">'+c[1]+'</button>').join('');
   const q=$('q').value.trim();
-  let L=S.reqs.filter(r=>filt==='all'||(filt==='open'?isOpen(r):!isOpen(r)));
+  let L=S.reqs.filter(r=>filt==='all'||(filt==='open'?isOpen(r):filt==='soon'?(isOpen(r)&&left(r)>=0&&left(r)<=WN):!isOpen(r)));
   if(q)L=L.filter(r=>(r.name+r.rs).includes(q));
   L.sort((a,b)=>isOpen(a)!==isOpen(b)?(isOpen(a)?-1:1):(isOpen(a)?a.dt.localeCompare(b.dt):b.dt.localeCompare(a.dt)));
   if(!L.length){$('list').innerHTML='<div class="empty">'+(S.reqs.length?'該当する依頼はありません。':'依頼はまだありません。「依頼を追加」から貼り付けて登録します。')+'</div>';return}
@@ -370,7 +382,7 @@ function render(){
     const n=left(r),d=new Date(r.dt+'T00:00');
     let dl='',cls='';
     if(isOpen(r)){
-      if(n<0){dl='期限切れ';cls='u0'}else if(n===0){dl='今日';cls='u0'}else if(n===1){dl='明日';cls='u1'}else dl='あと'+n+'日';
+      if(n<0){dl='期限切れ';cls='u0'}else if(n===0){dl='今日';cls='u0'}else if(n===1){dl='明日';cls='u1'}else{dl='あと'+n+'日';if(n<=WN)cls='u1'}
     }else cls='dn';
     const tm=r.os||r.oe?hm(r.os)+'〜'+hm(r.oe):'';
     const to=(r.ns||r.ne)?(r.ty==='早退'?'→ '+hm(r.ne)+'まで':r.ty==='遅刻'?'→ '+hm(r.ns)+'から':'→ '+hm(r.ns)+'〜'+hm(r.ne)):'';
@@ -382,6 +394,10 @@ function render(){
   }).join('');
 }
 $('q').oninput=render;
+$('wdsel').innerHTML=Array.from({length:14},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'日前</option>').join('');
+$('wdsel').value=String(warnDays());
+$('wdsel').onchange=()=>{try{localStorage.setItem(WDK,$('wdsel').value)}catch(e){}render()};
+$('wn').onclick=()=>{filt='soon';render()};
 $('chips').onclick=e=>{const f=e.target.dataset.f;if(f){filt=f;render()}};
 $('list').onclick=e=>{
   const c=e.target.closest('.card');if(!c)return;
@@ -433,14 +449,22 @@ $('cdet').onclick=e=>{
 const LB='shiftapp:lastbackup';
 const lastB=()=>{try{return +localStorage.getItem(LB)||0}catch(e){return 0}};
 const mark=()=>{try{localStorage.setItem(LB,String(Date.now()))}catch(e){}};
-const bfile=()=>new File([JSON.stringify(S)],'shift-backup-'+ymd(new Date())+'.json',{type:'application/json'});
-$('bFile').onclick=()=>{const f=bfile(),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();mark();render();$('io').value='ダウンロードに '+f.name+' を保存しました。'};
+const bfile=type=>new File([JSON.stringify(S)],'shift-backup-'+ymd(new Date())+'.json',{type:type||'application/json'});
+function dlBackup(){
+  const f=bfile(),a=document.createElement('a');
+  a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+  mark();render();snack('「ダウンロード」フォルダに '+f.name+' を保存しました');
+}
+$('bFile').onclick=dlBackup;
 $('bShare').onclick=async()=>{
-  const f=bfile();
+  const f=bfile('text/plain');
   try{
-    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'シフト管理バックアップ'});mark();render()}
-    else $('io').value='この端末では共有で送れません。「ファイルに保存」を使ってください。';
-  }catch(e){}
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'シフト管理バックアップ'});mark();render();snack('バックアップを送りました。送り先に保存されたか確認してください');return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  try{
+    if(navigator.share){await navigator.share({title:'シフト管理バックアップ',text:JSON.stringify(S)});mark();render();snack('バックアップを文章として送りました。復元するときは、その文章を「読み込み」に貼り付けます');return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  dlBackup();
 };
 $('bk').onclick=e=>{if(e.target.dataset.a==='bk')$('bShare').click()};
 $('bRest').onchange=async e=>{
