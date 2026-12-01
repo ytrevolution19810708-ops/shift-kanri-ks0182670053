@@ -83,7 +83,7 @@ input:disabled{opacity:.4}
 </head>
 <body>
 <main>
-<h1>シフト変更管理</h1>
+<h1 style="display:flex;justify-content:space-between;align-items:baseline">シフト変更管理<span id="vtag" style="font-size:11px;font-weight:400;color:var(--mut)"></span></h1>
 <div class="sum" id="sum"></div>
 <div class="tabs"><button id="t1" class="on">一覧</button><button id="t3">カレンダー</button><button id="t2">追加</button><button id="t4">スタッフ</button></div>
 
@@ -97,6 +97,8 @@ input:disabled{opacity:.4}
     <summary>設定</summary>
     <label>未完了の依頼を警告する日数(対象日の何日前から)</label>
     <select id="wdsel"></select>
+    <label>バージョン情報</label>
+    <div id="ver" style="font-size:13px"></div>
   </details>
   <details>
     <summary>バックアップ・復元・書き出し</summary>
@@ -398,6 +400,14 @@ $('wdsel').innerHTML=Array.from({length:14},(_,i)=>'<option value="'+(i+1)+'">'+
 $('wdsel').value=String(warnDays());
 $('wdsel').onchange=()=>{try{localStorage.setItem(WDK,$('wdsel').value)}catch(e){}render()};
 $('wn').onclick=()=>{filt='soon';render()};
+const APP_VERSION='1.5.1',APP_DATE='2026-12-01';
+const APP_LOG=[
+  ['1.5.1','2026-12-01','メイン画面の右上にバージョン番号を表示'],
+  ['1.5.0','2026-12-01','「12/11」のようなスラッシュ形式の日付に対応|「16:30〜から」を元の開始時刻として読み取り|バックアップボタンの結果を画面の下に表示'],
+  ['1.4.0','2026-10-28','対象日の3日前警告(日数は設定で変更可)|「11日(水)、18日(水)」の2件読み取りに対応|期限切れの枠を削除']
+];
+$('vtag').textContent='v'+APP_VERSION;
+$('ver').innerHTML='<b>バージョン '+APP_VERSION+'</b>(更新日 '+APP_DATE+')'+APP_LOG.map(x=>'<div class="note" style="margin-top:8px"><b>'+esc(x[0])+'</b>('+esc(x[1])+')<br>'+esc(x[2]).replace(/\|/g,'<br>・')+'</div>').join('');
 $('chips').onclick=e=>{const f=e.target.dataset.f;if(f){filt=f;render()}};
 $('list').onclick=e=>{
   const c=e.target.closest('.card');if(!c)return;
