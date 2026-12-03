@@ -78,7 +78,7 @@ input:disabled{opacity:.4}
 .gh{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:13px 12px;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:700}
 .gh .chev{width:16px;color:var(--mut);font-size:12px}
 .gh .gn{flex:1}
-.gh .gc{font-size:12px;color:var(--mut);font-weight:400}
+.gh .gc{font-size:16px;color:var(--tx);font-weight:700}
 .gh .gu{font-size:12px;font-weight:700}
 .gb{margin-top:8px}
 .wn{background:var(--card);border:1px solid var(--red);color:var(--red);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px;font-weight:700;cursor:pointer}
@@ -423,8 +423,9 @@ $('wdsel').innerHTML=Array.from({length:14},(_,i)=>'<option value="'+(i+1)+'">'+
 $('wdsel').value=String(warnDays());
 $('wdsel').onchange=()=>{try{localStorage.setItem(WDK,$('wdsel').value)}catch(e){}render()};
 $('wn').onclick=()=>{filt='soon';render()};
-const APP_VERSION='1.6.1',APP_DATE='2026-12-03';
+const APP_VERSION='1.6.2',APP_DATE='2026-12-03';
 const APP_LOG=[
+  ['1.6.2','2026-12-03','一覧の人ごとの件数表示を大きく'],
   ['1.6.1','2026-12-03','「バックアップ・復元・書き出し」と「設定」の文字を大きく|メイン画面のバージョン表示を元の大きさに戻した'],
   ['1.6.0','2026-12-03','一覧を人ごとにまとめて折りたたみ表示(先頭の人だけ開いた状態)|メイン画面のバージョン表示を大きく'],
   ['1.5.1','2026-12-01','メイン画面の右上にバージョン番号を表示'],
