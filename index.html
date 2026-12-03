@@ -50,7 +50,10 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
 .act a[data-a="del"],.act a[data-a="rm"]{flex:0 0 auto;margin-left:18px;padding:11px 14px;color:var(--red)}
 .empty{text-align:center;color:var(--mut);padding:30px 10px}
 .note{font-size:12px;color:var(--mut);margin-top:6px}
-details{margin-top:18px}summary{color:var(--mut);font-size:13px}
+details{margin-top:18px}summary{color:var(--tx);font-size:17px;font-weight:600;padding:10px 0}
+details label{font-size:14px;color:var(--tx)}
+details .note{font-size:13px}
+details select,details textarea,details input{font-size:16px}
 .calh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.calh b{font-size:16px}
 .calh button{padding:8px 14px;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:8px;font:inherit}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -71,6 +74,13 @@ input:disabled{opacity:.4}
 .dls{font-weight:700;color:var(--ac)}.dls.u0{color:var(--red)}
 .wd:nth-child(1){color:var(--red)}.wd:nth-child(7){color:var(--blu)}
 .cr.dn{opacity:.6}
+.grp{margin-bottom:10px}
+.gh{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:13px 12px;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:700}
+.gh .chev{width:16px;color:var(--mut);font-size:12px}
+.gh .gn{flex:1}
+.gh .gc{font-size:12px;color:var(--mut);font-weight:400}
+.gh .gu{font-size:12px;font-weight:700}
+.gb{margin-top:8px}
 .wn{background:var(--card);border:1px solid var(--red);color:var(--red);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px;font-weight:700;cursor:pointer}
 .wn a{color:var(--blu);text-decoration:underline;margin-left:8px}
 .nsg{border:1px solid var(--ln);background:var(--card);border-radius:8px;margin-top:4px;max-height:220px;overflow-y:auto}
@@ -94,13 +104,6 @@ input:disabled{opacity:.4}
   <div class="chips" id="chips"></div>
   <div id="list"></div>
   <details>
-    <summary>設定</summary>
-    <label>未完了の依頼を警告する日数(対象日の何日前から)</label>
-    <select id="wdsel"></select>
-    <label>バージョン情報</label>
-    <div id="ver" style="font-size:13px"></div>
-  </details>
-  <details>
     <summary>バックアップ・復元・書き出し</summary>
     <div class="row" style="margin-top:8px">
       <button class="btn" id="bShare">共有で送る</button>
@@ -115,6 +118,13 @@ input:disabled{opacity:.4}
       <button class="btn sub" id="bLoad">読み込み</button>
     </div>
     <textarea id="io" placeholder="ここに表示されます。読み込みはここにバックアップを貼り付けてから押します。"></textarea>
+  </details>
+  <details>
+    <summary>設定</summary>
+    <label>未完了の依頼を警告する日数(対象日の何日前から)</label>
+    <select id="wdsel"></select>
+    <label>バージョン情報</label>
+    <div id="ver" style="font-size:13px"></div>
   </details>
 </section>
 
@@ -194,6 +204,7 @@ const day0=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 const nowLocal=()=>{const d=new Date();return ymd(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 const WDK='shiftapp:warndays';
 const warnDays=()=>{try{const v=+localStorage.getItem(WDK);return v>=1&&v<=14?Math.floor(v):3}catch(e){return 3}};
+const openG={};
 const hm=t=>{if(!t)return'';const[a,b]=t.split(':');return(+a)+':'+b};
 const dstr=d=>{const w=d.getDay();return '<b class="dd">'+(d.getMonth()+1)+'/'+d.getDate()+'(<span class="'+(w===0?'su':w===6?'sa':'')+'">'+WD[w]+'</span>)</b>'};
 let sT;
@@ -380,7 +391,7 @@ function render(){
   if(q)L=L.filter(r=>(r.name+r.rs).includes(q));
   L.sort((a,b)=>isOpen(a)!==isOpen(b)?(isOpen(a)?-1:1):(isOpen(a)?a.dt.localeCompare(b.dt):b.dt.localeCompare(a.dt)));
   if(!L.length){$('list').innerHTML='<div class="empty">'+(S.reqs.length?'該当する依頼はありません。':'依頼はまだありません。「依頼を追加」から貼り付けて登録します。')+'</div>';return}
-  $('list').innerHTML=L.map(r=>{
+  const cardHtml=r=>{
     const n=left(r),d=new Date(r.dt+'T00:00');
     let dl='',cls='';
     if(isOpen(r)){
@@ -393,6 +404,18 @@ function render(){
     +(r.rs?'<div class="rs">'+esc(r.rs.length>90?r.rs.slice(0,90)+'…':r.rs)+'</div>':'')
     +'<div class="st">'+['未対応','対応中','完了','却下'].map(s=>'<button data-s="'+s+'" class="'+(r.st===s?'on':'')+'">'+s+'</button>').join('')+'</div>'
     +'<div class="act"><a data-a="edit">編集</a><a data-a="cp">返信コピー</a>'+'<a data-a="del">削除</a></div></div>';
+  };
+  const groups=[],gi={};
+  L.forEach(r=>{if(!(r.name in gi)){gi[r.name]=groups.length;groups.push({name:r.name,rs:[]})}groups[gi[r.name]].rs.push(r)});
+  $('list').innerHTML=groups.map((g,i)=>{
+    const open=q?true:(g.name in openG?openG[g.name]:i===0);
+    const op=g.rs.filter(isOpen);
+    let lab='',lc='var(--mut)';
+    if(op.length){
+      const m=op.reduce((a,b)=>left(a)<=left(b)?a:b),n=left(m);
+      if(n<0){lab='期限切れ';lc='var(--red)'}else if(n===0){lab='今日';lc='var(--red)'}else if(n===1){lab='明日';lc='var(--amb)'}else{lab='あと'+n+'日';if(n<=WN)lc='var(--amb)'}
+    }
+    return '<div class="grp"><button class="gh" data-g="'+esc(g.name)+'" data-o="'+(open?1:0)+'"><span class="chev">'+(open?'▼':'▶')+'</span><span class="gn">'+esc(g.name)+'</span><span class="gc">'+g.rs.length+'件</span><span class="gu" style="color:'+lc+'">'+lab+'</span></button>'+(open?'<div class="gb">'+g.rs.map(cardHtml).join('')+'</div>':'')+'</div>';
   }).join('');
 }
 $('q').oninput=render;
@@ -400,8 +423,10 @@ $('wdsel').innerHTML=Array.from({length:14},(_,i)=>'<option value="'+(i+1)+'">'+
 $('wdsel').value=String(warnDays());
 $('wdsel').onchange=()=>{try{localStorage.setItem(WDK,$('wdsel').value)}catch(e){}render()};
 $('wn').onclick=()=>{filt='soon';render()};
-const APP_VERSION='1.5.1',APP_DATE='2026-12-01';
+const APP_VERSION='1.6.1',APP_DATE='2026-12-03';
 const APP_LOG=[
+  ['1.6.1','2026-12-03','「バックアップ・復元・書き出し」と「設定」の文字を大きく|メイン画面のバージョン表示を元の大きさに戻した'],
+  ['1.6.0','2026-12-03','一覧を人ごとにまとめて折りたたみ表示(先頭の人だけ開いた状態)|メイン画面のバージョン表示を大きく'],
   ['1.5.1','2026-12-01','メイン画面の右上にバージョン番号を表示'],
   ['1.5.0','2026-12-01','「12/11」のようなスラッシュ形式の日付に対応|「16:30〜から」を元の開始時刻として読み取り|バックアップボタンの結果を画面の下に表示'],
   ['1.4.0','2026-10-28','対象日の3日前警告(日数は設定で変更可)|「11日(水)、18日(水)」の2件読み取りに対応|期限切れの枠を削除']
@@ -410,6 +435,8 @@ $('vtag').textContent='v'+APP_VERSION;
 $('ver').innerHTML='<b>バージョン '+APP_VERSION+'</b>(更新日 '+APP_DATE+')'+APP_LOG.map(x=>'<div class="note" style="margin-top:8px"><b>'+esc(x[0])+'</b>('+esc(x[1])+')<br>'+esc(x[2]).replace(/\|/g,'<br>・')+'</div>').join('');
 $('chips').onclick=e=>{const f=e.target.dataset.f;if(f){filt=f;render()}};
 $('list').onclick=e=>{
+  const gh=e.target.closest('.gh');
+  if(gh){openG[gh.dataset.g]=gh.dataset.o!=='1';render();return}
   const c=e.target.closest('.card');if(!c)return;
   const r=S.reqs.find(x=>x.id===c.dataset.id);if(!r)return;
   if(e.target.dataset.s){r.st=e.target.dataset.s;save();render()}
