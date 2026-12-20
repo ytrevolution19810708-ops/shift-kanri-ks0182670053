@@ -325,8 +325,10 @@ $('bParse').onclick=()=>{
   if(!raw){$('pn').textContent='本文を貼り付けてください。';return}
   const rv=$('rv').value?new Date($('rv').value):new Date();
   const L=parseMulti(raw,rv);
+  let sw='';
+  if(editId&&L.length>1){editId=null;$('bSave').textContent='保存';sw='編集中でしたが、複数件あるため、新しい依頼の登録に切り替えました。元の依頼は残っています。';}
   drafts=L;cur=0;wrForm(drafts[0]);renderBar();
-  $('pn').textContent=(L.length>1?'変更が'+L.length+'件見つかりました。下の「1件目」「2件目」で切り替えて確認してください。':'自動入力しました。')+'依頼者名を入れて、内容を確認してから保存してください。'+(L.some(o=>!o.dt)?'読み取れなかった項目:対象日':'');
+  $('pn').textContent=sw+(L.length>1?'変更が'+L.length+'件見つかりました。下の「1件目」「2件目」で切り替えて確認してください。':'自動入力しました。')+'依頼者名を入れて、内容を確認してから保存してください。'+(L.some(o=>!o.dt)?'読み取れなかった項目:対象日':'');
 };
 
 function updDt(){
@@ -422,8 +424,9 @@ $('wdsel').innerHTML=Array.from({length:14},(_,i)=>'<option value="'+(i+1)+'">'+
 $('wdsel').value=String(warnDays());
 $('wdsel').onchange=()=>{try{localStorage.setItem(WDK,$('wdsel').value)}catch(e){}render()};
 $('wn').onclick=()=>{filt='soon';render()};
-const APP_VERSION='1.9.0',APP_DATE='2026-12-03';
+const APP_VERSION='1.9.1',APP_DATE='2026-12-03';
 const APP_LOG=[
+  ['1.9.1','2026-12-20','編集画面で本文から自動入力したとき、複数件の変更が1件目しか出ない不具合を修正'],
   ['1.9.0','2026-12-20','種類に「出勤希望(休み→出勤)」を追加。「3日を⚪︎にして」「出たいです」などを読み取り'],
   ['1.8.0','2026-12-20','種類を「出勤不可(休み希望)」「時間変更」「その他」の3つに整理。早退・遅刻は「時間変更」に統合(保存済みの依頼も自動で変換)'],
   ['1.7.4','2026-12-20','「3日❌でお願いします」のように、×・❌の記号を、欠勤として判定'],
