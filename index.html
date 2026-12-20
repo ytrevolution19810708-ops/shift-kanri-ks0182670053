@@ -166,7 +166,7 @@ input:disabled{opacity:.4}
   <div id="dbar" class="hid"></div>
   <div class="row">
     <div><label>対象日</label><input id="dt" type="date"><div id="dtl" class="dtl"></div></div>
-    <div><label>種類</label><select id="ty"><option>欠勤</option><option>早退</option><option>遅刻</option><option>時間変更</option><option>その他</option></select></div>
+    <div><label>種類</label><select id="ty"><option>出勤不可(休み希望)</option><option>時間変更</option><option>その他</option></select></div>
   </div>
   <div class="row">
     <div><label>元の開始</label><input id="os" type="time"></div>
@@ -187,9 +187,11 @@ input:disabled{opacity:.4}
 
 <script>
 const K='shiftapp:v1';
+const TY0='出勤不可(休み希望)';
+const migTy=d=>{(d.reqs||[]).forEach(r=>{if(r.ty==='欠勤')r.ty=TY0;else if(r.ty==='早退'||r.ty==='遅刻')r.ty='時間変更'});return d};
 let S={staff:[],reqs:[]},filt='open',editId=null;
 try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
-S.hidden=S.hidden||[];S.reqs.forEach(r=>{if(r.name&&!S.staff.includes(r.name))S.staff.push(r.name)});
+migTy(S);S.hidden=S.hidden||[];S.reqs.forEach(r=>{if(r.name&&!S.staff.includes(r.name))S.staff.push(r.name)});
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -207,7 +209,7 @@ let sT;
 function snack(msg,act,fn){const e=$('snack');e.className='snack';e.innerHTML='<span>'+esc(msg)+'</span>'+(act?'<a>'+esc(act)+'</a>':'');e.onclick=ev=>{if(ev.target.tagName==='A'&&fn)fn();e.className='hid'};clearTimeout(sT);sT=setTimeout(()=>{e.className='hid'},8000)}
 function copyReply(r){
   const d=new Date(r.dt+'T00:00');
-  const t=r.name+'さん、'+(d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+')の'+(['欠勤','早退','遅刻'].includes(r.ty)?r.ty:'シフト変更')+'の件、承知しました。';
+  const t=r.name+'さん、'+(d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+')の'+(r.ty===TY0?'休み希望':'シフト変更')+'の件、承知しました。';
   const ok=()=>snack('返信文をコピーしました');
   const fb=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){snack(t)}a.remove()};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb();
@@ -241,9 +243,9 @@ function parse(raw,rv){
   const ms=t.match(/(\d{1,2}:\d{2})(?:頃|ごろ)?まで/);
   const ml=t.match(/(\d{1,2}:\d{2})(?:頃|ごろ)?(?:から|に)(?:は|なら|だったら|であれば|でも|しか)?(?:入|出|お願|来)/);
   const mlOnly=ml&&/から(?:しか)(?:入|出|来)/.test(t);
-  if(!mlOnly&&/(いけ|行け)(ない|ません|なく|そうにない|なさそう)|休み|休ませ|欠勤|欠席|難しい|むずかしい|厳しい|きびしい|[入出来](れ|られ)(ない|ません|なく|そうにない|なさそう)|(でき|出来)(ない|ません|なく|そうにない|なさそう)|無理/.test(t))o.ty='欠勤';
-  else if(ms){o.ty='早退';o.ns=o.os||'';o.ne=p2(ms[1])}
-  else if(ml||/遅れ|遅刻/.test(t)){o.ty='遅刻';if(ml){o.ns=p2(ml[1]);o.ne=o.oe||''}}
+  if(!mlOnly&&/(いけ|行け)(ない|ません|なく|そうにない|なさそう)|休み|休ませ|欠勤|欠席|不可|[❌✕✖✗✘×❎]|難しい|むずかしい|厳しい|きびしい|[入出来](れ|られ)(ない|ません|なく|そうにない|なさそう)|(でき|出来)(ない|ません|なく|そうにない|なさそう)|無理/.test(t))o.ty=TY0;
+  else if(ms){o.ty='時間変更';o.ns=o.os||'';o.ne=p2(ms[1])}
+  else if(ml||/遅れ|遅刻/.test(t)){o.ty='時間変更';if(ml){o.ns=p2(ml[1]);o.ne=o.oe||''}}
   else o.ty='その他';
   return o;
 }
@@ -298,9 +300,9 @@ function parseMulti(raw,rv){
   return out.sort((x,y)=>(x.dt||'').localeCompare(y.dt||''));
 }
 
-let drafts=[{ty:'欠勤'}],cur=0;
+let drafts=[{ty:TY0}],cur=0;
 const rdForm=()=>({dt:$('dt').value,ty:$('ty').value,os:$('os').value,oe:$('oe').value,ns:$('ns').value,ne:$('ne').value,rs:$('rs').value});
-function wrForm(d){$('dt').value=d.dt||'';$('ty').value=d.ty||'欠勤';$('os').value=d.os||'';$('oe').value=d.oe||'';$('ns').value=d.ns||'';$('ne').value=d.ne||'';$('rs').value=d.rs||'';syncTy()}
+function wrForm(d){$('dt').value=d.dt||'';$('ty').value=d.ty||TY0;$('os').value=d.os||'';$('oe').value=d.oe||'';$('ns').value=d.ns||'';$('ne').value=d.ne||'';$('rs').value=d.rs||'';syncTy()}
 function renderBar(){
   const b=$('dbar');
   if(editId){b.className='hid';b.innerHTML='';return}
@@ -311,7 +313,7 @@ function renderBar(){
 $('dbar').onclick=e=>{
   const t=e.target;
   if(t.dataset.i!==undefined){drafts[cur]=rdForm();cur=+t.dataset.i;wrForm(drafts[cur]);renderBar()}
-  else if(t.dataset.a==='add'){drafts[cur]=rdForm();drafts.push({ty:'欠勤',dt:drafts[cur].dt});cur=drafts.length-1;wrForm(drafts[cur]);renderBar()}
+  else if(t.dataset.a==='add'){drafts[cur]=rdForm();drafts.push({ty:TY0,dt:drafts[cur].dt});cur=drafts.length-1;wrForm(drafts[cur]);renderBar()}
   else if(t.dataset.a==='del'){drafts.splice(cur,1);cur=Math.min(cur,drafts.length-1);wrForm(drafts[cur]);renderBar()}
 };
 
@@ -330,12 +332,12 @@ function updDt(){
   $('dtl').innerHTML=dstr(d)+'<span class="dls '+(n<0?'u0':'')+'">'+(n<0?Math.abs(n)+'日前':n===0?'今日':n===1?'明日':'あと'+n+'日')+'</span>';
 }
 $('dt').oninput=()=>{updDt();renderBar()};
-function syncTy(){updDt();const k=$('ty').value==='欠勤';['ns','ne'].forEach(i=>{$(i).disabled=k;if(k)$(i).value=''})}
+function syncTy(){updDt();const k=$('ty').value===TY0;['ns','ne'].forEach(i=>{$(i).disabled=k;if(k)$(i).value=''})}
 $('ty').onchange=()=>{syncTy();renderBar()};
 function clearForm(){
   ['body','nm','dt','os','oe','ns','ne','rs'].forEach(i=>$(i).value='');
-  $('ty').value='欠勤';$('rv').value=nowLocal();$('pn').textContent='';$('en').textContent='';editId=null;$('bSave').textContent='保存';
-  drafts=[{ty:'欠勤'}];cur=0;syncTy();renderBar();
+  $('ty').value=TY0;$('rv').value=nowLocal();$('pn').textContent='';$('en').textContent='';editId=null;$('bSave').textContent='保存';
+  drafts=[{ty:TY0}];cur=0;syncTy();renderBar();
 }
 $('bClear').onclick=clearForm;
 
@@ -353,7 +355,7 @@ function doSave(mode){
   if(dup.length&&!mode){$('en').innerHTML='同じ人・同じ日の未完了の依頼が'+dup.length+'件あります(再変更の可能性)。<br><button class="btn sub" data-m="rep" style="margin:6px 6px 0 0">前の依頼を却下して保存</button><button class="btn sub" data-m="add" style="margin-top:6px">両方残して保存</button>';return}
   if(!S.staff.includes(name))S.staff.push(name);
   L.forEach((f,i)=>{
-    const k=f.ty==='欠勤';
+    const k=f.ty===TY0;
     const r={id:editId||('r'+Date.now()+'_'+i),name,dt:f.dt,ty:f.ty,os:f.os||'',oe:f.oe||'',ns:k?'':(f.ns||''),ne:k?'':(f.ne||''),rs:(f.rs||'').trim(),rv:$('rv').value||nowLocal(),st:'未対応'};
     const j=S.reqs.findIndex(x=>x.id===r.id);
     if(j>=0){r.st=S.reqs[j].st;S.reqs[j]=r}else S.reqs.push(r);
@@ -395,7 +397,7 @@ function render(){
       if(n<0){dl='期限切れ';cls='u0'}else if(n===0){dl='今日';cls='u0'}else if(n===1){dl='明日';cls='u1'}else{dl='あと'+n+'日';if(n<=WN)cls='u1'}
     }else cls='dn';
     const tm=r.os||r.oe?hm(r.os)+'〜'+hm(r.oe):'';
-    const to=(r.ns||r.ne)?(r.ty==='早退'?'→ '+hm(r.ne)+'まで':r.ty==='遅刻'?'→ '+hm(r.ns)+'から':'→ '+hm(r.ns)+'〜'+hm(r.ne)):'';
+    const to=(r.ns||r.ne)?(r.ns&&r.ne?'→ '+hm(r.ns)+'〜'+hm(r.ne):r.ne?'→ '+hm(r.ne)+'まで':'→ '+hm(r.ns)+'から'):'';
     return '<div class="card '+cls+'" data-id="'+r.id+'"><div class="top"><span class="nm">'+esc(r.name)+'</span><span class="dl" style="color:var(--'+(cls==='u1'?'amb':'red')+')">'+dl+'</span></div>'
     +'<div class="meta">'+dstr(d)+'<span class="tag">'+r.ty+'</span>'+esc(tm)+' '+esc(to)+'</div>'
     +(r.rs?'<div class="rs">'+esc(r.rs.length>90?r.rs.slice(0,90)+'…':r.rs)+'</div>':'')
@@ -417,8 +419,10 @@ $('wdsel').innerHTML=Array.from({length:14},(_,i)=>'<option value="'+(i+1)+'">'+
 $('wdsel').value=String(warnDays());
 $('wdsel').onchange=()=>{try{localStorage.setItem(WDK,$('wdsel').value)}catch(e){}render()};
 $('wn').onclick=()=>{filt='soon';render()};
-const APP_VERSION='1.7.3',APP_DATE='2026-12-03';
+const APP_VERSION='1.8.0',APP_DATE='2026-12-03';
 const APP_LOG=[
+  ['1.8.0','2026-12-20','種類を「出勤不可(休み希望)」「時間変更」「その他」の3つに整理。早退・遅刻は「時間変更」に統合(保存済みの依頼も自動で変換)'],
+  ['1.7.4','2026-12-20','「3日❌でお願いします」のように、×・❌の記号を、欠勤として判定'],
   ['1.7.3','2026-12-11','「14時からは入れます」「14時からなら入れます」などの言い方を、遅刻として判定'],
   ['1.7.2','2026-12-11','「難しい」「厳しい」を、欠勤として判定'],
   ['1.7.1','2026-12-11','「入れなくなってしまいました」「出来ません」などの言い方を、欠勤として判定'],
@@ -463,7 +467,7 @@ function renderCal(){
   if(!cs){$('cdet').innerHTML='';return}
   const dd=new Date(cs+'T00:00'),L=S.reqs.filter(r=>r.dt===cs);
   $('cdet').innerHTML='<h2 style="font-size:15px;margin:14px 0 0">'+(dd.getMonth()+1)+'/'+dd.getDate()+'('+WD[dd.getDay()]+') '+L.length+'件</h2>'+(L.length?L.map(r=>{
-    const tm=r.os||r.oe?hm(r.os)+'〜'+hm(r.oe):'',to=(r.ns||r.ne)?(r.ty==='早退'?'→ '+hm(r.ne)+'まで':r.ty==='遅刻'?'→ '+hm(r.ns)+'から':'→ '+hm(r.ns)+'〜'+hm(r.ne)):'';
+    const tm=r.os||r.oe?hm(r.os)+'〜'+hm(r.oe):'',to=(r.ns||r.ne)?(r.ns&&r.ne?'→ '+hm(r.ns)+'〜'+hm(r.ne):r.ne?'→ '+hm(r.ne)+'まで':'→ '+hm(r.ns)+'から'):'';
     return '<div class="cr" data-id="'+r.id+'"><span class="nm">'+esc(r.name)+'</span> <span class="tag">'+r.ty+'</span><div class="meta">'+esc(tm+' '+to)+'</div>'
     +(r.rs?'<div class="rs">'+esc(r.rs.length>60?r.rs.slice(0,60)+'…':r.rs)+'</div>':'')
     +'<div class="st">'+['未対応','対応中','完了','却下'].map(s=>'<button data-s="'+s+'" class="'+(r.st===s?'on':'')+'">'+s+'</button>').join('')+'</div><div class="act"><a data-a="edit">編集</a></div></div>';
@@ -507,7 +511,7 @@ $('bRest').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   try{
     const d=JSON.parse(await f.text());
-    if(d&&Array.isArray(d.reqs)&&Array.isArray(d.staff)){if(confirm('今のデータを、このファイルの内容に置き換えます。よろしいですか?')){S=d;S.hidden=S.hidden||[];save();render()}}
+    if(d&&Array.isArray(d.reqs)&&Array.isArray(d.staff)){if(confirm('今のデータを、このファイルの内容に置き換えます。よろしいですか?')){S=migTy(d);S.hidden=S.hidden||[];save();render()}}
     else alert('バックアップファイルの形式が違います。');
   }catch(x){alert('読み込めませんでした。')}
   e.target.value='';
@@ -656,7 +660,7 @@ $('bCsv').onclick=()=>{
 };
 $('bJson').onclick=()=>{$('io').value=JSON.stringify(S);$('io').select()};
 $('bLoad').onclick=()=>{
-  try{const d=JSON.parse($('io').value);if(d&&Array.isArray(d.reqs)&&Array.isArray(d.staff)){S=d;S.hidden=S.hidden||[];save();render();$('io').value='読み込みました。'}else $('io').value='形式が違います。'}
+  try{const d=JSON.parse($('io').value);if(d&&Array.isArray(d.reqs)&&Array.isArray(d.staff)){S=migTy(d);S.hidden=S.hidden||[];save();render();$('io').value='読み込みました。'}else $('io').value='形式が違います。'}
   catch(e){$('io').value='読み込めませんでした。バックアップ表示の内容をそのまま貼り付けてください。'}
 };
 
