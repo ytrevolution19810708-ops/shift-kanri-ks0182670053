@@ -166,7 +166,7 @@ input:disabled{opacity:.4}
   <div id="dbar" class="hid"></div>
   <div class="row">
     <div><label>対象日</label><input id="dt" type="date"><div id="dtl" class="dtl"></div></div>
-    <div><label>種類</label><select id="ty"><option>出勤不可(休み希望)</option><option>時間変更</option><option>その他</option></select></div>
+    <div><label>種類</label><select id="ty"><option>出勤不可(休み希望)</option><option>出勤希望(休み→出勤)</option><option>時間変更</option><option>その他</option></select></div>
   </div>
   <div class="row">
     <div><label>元の開始</label><input id="os" type="time"></div>
@@ -187,7 +187,7 @@ input:disabled{opacity:.4}
 
 <script>
 const K='shiftapp:v1';
-const TY0='出勤不可(休み希望)';
+const TY0='出勤不可(休み希望)',TY1='出勤希望(休み→出勤)';
 const migTy=d=>{(d.reqs||[]).forEach(r=>{if(r.ty==='欠勤')r.ty=TY0;else if(r.ty==='早退'||r.ty==='遅刻')r.ty='時間変更'});return d};
 let S={staff:[],reqs:[]},filt='open',editId=null;
 try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
@@ -209,7 +209,7 @@ let sT;
 function snack(msg,act,fn){const e=$('snack');e.className='snack';e.innerHTML='<span>'+esc(msg)+'</span>'+(act?'<a>'+esc(act)+'</a>':'');e.onclick=ev=>{if(ev.target.tagName==='A'&&fn)fn();e.className='hid'};clearTimeout(sT);sT=setTimeout(()=>{e.className='hid'},8000)}
 function copyReply(r){
   const d=new Date(r.dt+'T00:00');
-  const t=r.name+'さん、'+(d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+')の'+(r.ty===TY0?'休み希望':'シフト変更')+'の件、承知しました。';
+  const t=r.name+'さん、'+(d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+')の'+(r.ty===TY0?'休み希望':r.ty===TY1?'出勤希望':'シフト変更')+'の件、承知しました。';
   const ok=()=>snack('返信文をコピーしました');
   const fb=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){snack(t)}a.remove()};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb();
@@ -243,9 +243,12 @@ function parse(raw,rv){
   const ms=t.match(/(\d{1,2}:\d{2})(?:頃|ごろ)?まで/);
   const ml=t.match(/(\d{1,2}:\d{2})(?:頃|ごろ)?(?:から|に)(?:は|なら|だったら|であれば|でも|しか)?(?:入|出|お願|来)/);
   const mlOnly=ml&&/から(?:しか)(?:入|出|来)/.test(t);
-  if(!mlOnly&&/(いけ|行け)(ない|ません|なく|そうにない|なさそう)|休み|休ませ|欠勤|欠席|不可|[❌✕✖✗✘×❎]|難しい|むずかしい|厳しい|きびしい|[入出来](れ|られ)(ない|ません|なく|そうにない|なさそう)|(でき|出来)(ない|ません|なく|そうにない|なさそう)|無理/.test(t))o.ty=TY0;
+  const wk=/(休み|休)[^。\n]*(が|けど|のですが|でしたが)[^。\n]*(出たい|出勤したい|入りたい|出られます|出れます|入れます|行けます|出勤できます)/.test(t);
+  if(wk)o.ty=TY1;
+  else if(!mlOnly&&/(いけ|行け)(ない|ません|なく|そうにない|なさそう)|休み|休ませ|欠勤|欠席|不可|[❌✕✖✗✘×❎]|難しい|むずかしい|厳しい|きびしい|[入出来](れ|られ)(ない|ません|なく|そうにない|なさそう)|(でき|出来)(ない|ません|なく|そうにない|なさそう)|無理/.test(t))o.ty=TY0;
   else if(ms){o.ty='時間変更';o.ns=o.os||'';o.ne=p2(ms[1])}
   else if(ml||/遅れ|遅刻/.test(t)){o.ty='時間変更';if(ml){o.ns=p2(ml[1]);o.ne=o.oe||''}}
+  else if(!/いつでも/.test(t)&&/[⚪⭕○◯〇]\uFE0E?(?![時日月])|出勤(したい|できます|可能)|出(たい|られます|れます)|入(りたい|れます)|行けます/.test(t))o.ty=TY1;
   else o.ty='その他';
   return o;
 }
@@ -419,8 +422,9 @@ $('wdsel').innerHTML=Array.from({length:14},(_,i)=>'<option value="'+(i+1)+'">'+
 $('wdsel').value=String(warnDays());
 $('wdsel').onchange=()=>{try{localStorage.setItem(WDK,$('wdsel').value)}catch(e){}render()};
 $('wn').onclick=()=>{filt='soon';render()};
-const APP_VERSION='1.8.0',APP_DATE='2026-12-03';
+const APP_VERSION='1.9.0',APP_DATE='2026-12-03';
 const APP_LOG=[
+  ['1.9.0','2026-12-20','種類に「出勤希望(休み→出勤)」を追加。「3日を⚪︎にして」「出たいです」などを読み取り'],
   ['1.8.0','2026-12-20','種類を「出勤不可(休み希望)」「時間変更」「その他」の3つに整理。早退・遅刻は「時間変更」に統合(保存済みの依頼も自動で変換)'],
   ['1.7.4','2026-12-20','「3日❌でお願いします」のように、×・❌の記号を、欠勤として判定'],
   ['1.7.3','2026-12-11','「14時からは入れます」「14時からなら入れます」などの言い方を、遅刻として判定'],
